@@ -15,16 +15,18 @@ namespace ShoulderDelivery.Infrastructure
         /// <param name="stageId">選択したステージID</param>
         public static async UniTask LoadStage(string stageId)
         {
+            await AudioManager.FadeOutCurrentBgmAsync();
             _stageId = stageId;
             await SceneManager.LoadSceneAsync("Ingame");
         }
 
         /// <summary>タイトルシーンをロードするメソッド</summary>
-        public static AsyncOperation LoadTitle(bool openStageSelect = false)
+        public static async UniTask LoadTitle(bool openStageSelect = false)
         {
+            await AudioManager.FadeOutCurrentBgmAsync();
             _stageId = null;
             _openStageSelect = openStageSelect;
-            return SceneManager.LoadSceneAsync("Title");
+            await SceneManager.LoadSceneAsync("Title");
         }
 
         /// <summary>タイトルでステージ選択から開始する指定を取得するメソッド</summary>

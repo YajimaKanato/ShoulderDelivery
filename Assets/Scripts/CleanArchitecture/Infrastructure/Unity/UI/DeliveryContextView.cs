@@ -12,18 +12,18 @@ namespace ShoulderDelivery.Infrastructure
 
         public void ShowCitizenHitPenalty(int deductedScore)
         {
-            OnInvoke($"市民に衝突！ -{deductedScore}", _failedColor, _failedSprite);
+            OnInvoke($"市民に衝突！ -{deductedScore}", _failedColor, _failedSprite, "FailedLog");
         }
 
         public void ShowDeliveryFailedResult(DeliveriedViewModel context)
         {
-            OnInvoke("配達失敗！", _failedColor, _failedSprite);
+            OnInvoke("配達失敗！", _failedColor, _failedSprite, "FailedLog");
         }
 
         public void ShowDeliverySucceededResult(DeliveriedViewModel context)
         {
             var scoreBeforeBonus = context.CurrentGetScore - context.SpeedBonus - context.DistanceBonus;
-            OnInvoke($"配達成功！ +{scoreBeforeBonus}", _successColor, _successSprite);
+            OnInvoke($"配達成功！ +{scoreBeforeBonus}", _successColor, _successSprite, "SuccessLog");
         }
     }
 }

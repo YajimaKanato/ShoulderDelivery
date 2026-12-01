@@ -26,6 +26,10 @@ namespace ShoulderDelivery.Infrastructure
         [SerializeField] Button _stageSelectButton;
         [SerializeField] Button _infoButton;
         [SerializeField] Button _configButton;
+        [SerializeField] Button _quitButton;
+        [SerializeField] GameObject _quitConfirmation;
+        [SerializeField] Button _cancelQuitButton;
+        [SerializeField] Button _confirmQuitButton;
         [SerializeField] Button _backButton;
         [SerializeField] GameObject[] _titleObjects;
         [SerializeField] PlayableDirector _director;
@@ -39,11 +43,41 @@ namespace ShoulderDelivery.Infrastructure
 
         void Awake()
         {
-            _stageSelectButton.onClick.AddListener(OpenStageSelect);
+            _stageSelectButton.onClick.AddListener(() =>
+            {
+                AudioPublisher.PlayEffect("SelectButton");
+                OpenStageSelect();
+            });
             _infoButton.onClick.AddListener(OpenInfo);
             _configButton.onClick.AddListener(OpenConfig);
+            _quitButton.onClick.AddListener(OpenQuitConfirmation);
+            _cancelQuitButton.onClick.AddListener(CancelQuit);
+            _confirmQuitButton.onClick.AddListener(QuitGame);
             _configChange.onClick.AddListener(ToggleConfigPage);
             _backButton.onClick.AddListener(CloseWindow);
+
+            ButtonNavigationSound.Attach(_stageSelectButton);
+            ButtonNavigationSound.Attach(_infoButton);
+            ButtonNavigationSound.Attach(_configButton);
+            ButtonNavigationSound.Attach(_quitButton);
+            ButtonNavigationSound.Attach(_cancelQuitButton);
+            ButtonNavigationSound.Attach(_confirmQuitButton);
+            ButtonNavigationSound.Attach(_configChange);
+            ButtonNavigationSound.Attach(_backButton);
+            ButtonNavigationSound.Attach(_configBgm);
+            ButtonNavigationSound.Attach(_configSe);
+            ButtonNavigationSound.Attach(_configCamera);
+        }
+
+        void Start()
+        {
+            var audioManager = AudioManager.Current;
+            if (audioManager == null) return;
+
+            _configBgm.SetValueWithoutNotify(audioManager.BgmVolume);
+            _configSe.SetValueWithoutNotify(audioManager.SeVolume);
+            _configBgm.onValueChanged.AddListener(audioManager.SetBgmVolume);
+            _configSe.onValueChanged.AddListener(audioManager.SetSeVolume);
         }
 
         /// <summary>イントロ終了後の状態からステージ選択を開始するメソッド</summary>
@@ -55,9 +89,27 @@ namespace ShoulderDelivery.Infrastructure
 
         private void LateUpdate()
         {
-            if (_menuReady) return;
-            if (HasTitleInput() || _director.time >= _director.duration - 0.0001)
-                FinishIntro();
+            if (!_menuReady)
+            {
+                if (HasTitleInput() || _director.time >= _director.duration - 0.0001)
+                    FinishIntro();
+                return;
+            }
+
+            if (!_titleMenu.activeInHierarchy) return;
+            var selected = EventSystem.current?.currentSelectedGameObject;
+            if (selected == _stageSelectButton.gameObject) SetQuitReturnButton(_stageSelectButton);
+            else if (selected == _infoButton.gameObject) SetQuitReturnButton(_infoButton);
+            else if (selected == _configButton.gameObject) SetQuitReturnButton(_configButton);
+        }
+
+        void SetQuitReturnButton(Button button)
+        {
+            var navigation = _quitButton.navigation;
+            if (navigation.selectOnLeft == button) return;
+
+            navigation.selectOnLeft = button;
+            _quitButton.navigation = navigation;
         }
 
         void FinishIntro()
@@ -89,19 +141,51 @@ namespace ShoulderDelivery.Infrastructure
 
         void OpenInfo()
         {
+            AudioPublisher.PlayEffect("SelectButton");
             OpenWindow(_infoButton);
             _infoWindow.SetActive(true);
         }
 
         void OpenConfig()
         {
+            AudioPublisher.PlayEffect("SelectButton");
             OpenWindow(_configButton);
             _configWindow.SetActive(true);
             ShowConfigPage(false);
         }
 
+        void OpenQuitConfirmation()
+        {
+            AudioPublisher.PlayEffect("SelectButton");
+            ClearSelection();
+            _titleMenu.SetActive(false);
+            _quitConfirmation.SetActive(true);
+            _cancelQuitButton.Select();
+        }
+
+        void CancelQuit()
+        {
+            AudioPublisher.PlayEffect("BackButton");
+            ClearSelection();
+            _quitConfirmation.SetActive(false);
+            ShowTitle(_quitButton);
+        }
+
+        void QuitGame()
+        {
+            if (!_quitConfirmation.activeInHierarchy) return;
+
+            PlayerPrefs.Save();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         void ToggleConfigPage()
         {
+            AudioPublisher.PlayEffect("SelectButton");
             ShowConfigPage(!_configShowsVolume);
         }
 
@@ -157,6 +241,8 @@ namespace ShoulderDelivery.Infrastructure
         void CloseWindow()
         {
             if (!_stageSelectView.TryCloseStageSelect()) return;
+            if (_configWindow.activeSelf) PlayerPrefs.Save();
+            AudioPublisher.PlayEffect("BackButton");
             _infoWindow.SetActive(false);
             _configWindow.SetActive(false);
             ShowTitle(_returnButton);

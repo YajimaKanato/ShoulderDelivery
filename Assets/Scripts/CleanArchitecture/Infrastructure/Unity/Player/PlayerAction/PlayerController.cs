@@ -11,6 +11,7 @@ namespace ShoulderDelivery.Infrastructure
         InputAction _restart;
         bool _inputEnabled;
         Rigidbody _body;
+        bool _bikeRunning;
 
         public bool RestartPressed => _restart?.WasPressedThisFrame() == true;
         public bool QuitPressed => _inputEnabled && _actions.Ingame.Quit.WasPressedThisFrame();
@@ -34,6 +35,8 @@ namespace ShoulderDelivery.Infrastructure
             if (!_inputEnabled) return;
             foreach (var playerActionBase in _playerActionBases)
                 playerActionBase?.OnUpdate();
+
+            SetBikeRunning(_body != null && Vector3.ProjectOnPlane(_body.linearVelocity, Vector3.up).sqrMagnitude > 0.25f);
         }
 
         private void FixedUpdate()
@@ -55,6 +58,7 @@ namespace ShoulderDelivery.Infrastructure
                 return;
             }
 
+            SetBikeRunning(false);
             _actions.Ingame.Disable();
             // カウントダウン中やリザルト表示中もリスタートは受け付ける
             _restart.Enable();
@@ -65,6 +69,16 @@ namespace ShoulderDelivery.Infrastructure
                 body.angularVelocity = Vector3.zero;
             }
         }
+
+        void SetBikeRunning(bool running)
+        {
+            if (_bikeRunning == running) return;
+
+            _bikeRunning = running;
+            AudioPublisher.SetBikeRunning(running);
+        }
+
+        private void OnDisable() => SetBikeRunning(false);
 
         private void OnDestroy()
         {

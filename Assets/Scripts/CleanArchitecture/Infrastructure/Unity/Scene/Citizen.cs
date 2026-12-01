@@ -13,6 +13,7 @@ namespace ShoulderDelivery.Infrastructure
         bool _hitPlayer;
         protected bool _dancing;
         int _hitPlayerValue;
+        AudioPublisher _danceAudio;
 
         public event Action OnPlayerHit;
 
@@ -42,6 +43,9 @@ namespace ShoulderDelivery.Infrastructure
             _dancing = true;
             _hitPlayer = true;
             _hitPlayerValue = UnityEngine.Random.Range(0, 2);
+            if (_danceAudio == null)
+                _danceAudio = AudioPublisher.Create(transform, "Dance SE");
+            _danceAudio.PlayAudio("HitCitizen", AudioType.LoopSE);
             if (player.TryGetComponent<PlayerCamera>(out var camera))
                 camera.ShakeOnHit(player.SpeedBeforePhysics);
             OnPlayerHit?.Invoke();
@@ -55,7 +59,15 @@ namespace ShoulderDelivery.Infrastructure
         void EndDancing()
         {
             _dancing = _hitPlayer;
+            if (!_dancing) _danceAudio?.StopAudio();
             transform.forward = _forward;
+        }
+
+        private void OnDisable()
+        {
+            _hitPlayer = false;
+            _dancing = false;
+            _danceAudio?.StopAudio();
         }
 
         protected virtual void LateUpdate()
@@ -67,7 +79,7 @@ namespace ShoulderDelivery.Infrastructure
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (!collision.gameObject.TryGetComponent<PlayerController>(out var player)) return;
+            if (!isActiveAndEnabled || !collision.gameObject.TryGetComponent<PlayerController>(out var player)) return;
 
             EnterPlayer(player);
         }

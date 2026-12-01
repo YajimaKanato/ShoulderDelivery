@@ -17,7 +17,7 @@ namespace ShoulderDelivery.Infrastructure
 
         public void ShowCardboardRejected(CardboardContextViewModel context)
         {
-            OnInvoke(context.Context, _rejectColor, _failedSprite);
+            OnInvoke(context.Context, _rejectColor, _failedSprite, "FailedLog");
         }
     }
 }

@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
@@ -20,13 +21,14 @@ namespace ShoulderDelivery.Infrastructure
             await UniTask.WaitUntil(() => _director.time >= _director.duration);
         }
 
-        public async UniTask FadeOut()
+        public async UniTask FadeOut(CancellationToken cancellationToken = default)
         {
             if (_director == null || _fadeOutAsset == null) return;
             _director.extrapolationMode = DirectorWrapMode.Hold;
             _director.Play(_fadeOutAsset);
             _loadingView?.PlayLoading();
-            await UniTask.WaitUntil(() => _director.time >= _director.duration);
+            await UniTask.WaitUntil(() => _director.time >= _director.duration,
+                cancellationToken: cancellationToken);
         }
     }
 }

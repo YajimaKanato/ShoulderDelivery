@@ -79,6 +79,10 @@ namespace ShoulderDelivery.Infrastructure
         {
             if (!isActiveAndEnabled) return;
 
+            var hitCitizen = collision.collider.GetComponentInParent<Citizen>() != null;
+            if (!hitCitizen && collision.relativeVelocity.sqrMagnitude >= 1f)
+                AudioPublisher.PlayEffect("HitBike");
+
             // 接触面の法線は相手からプレイヤーへ向くので、符号を反転して前後を判定する
             var direction = 0f;
             for (int i = 0; i < collision.contactCount; i++)
@@ -101,7 +105,7 @@ namespace ShoulderDelivery.Infrastructure
             else return;
 
             // 市民との衝突では Citizen 側でシェイクする
-            if (collision.collider.GetComponentInParent<Citizen>() != null) return;
+            if (hitCitizen) return;
 
             _playerCamera ??= GetComponent<PlayerCamera>();
             _playerController ??= GetComponent<PlayerController>();

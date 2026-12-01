@@ -28,6 +28,7 @@ namespace ShoulderDelivery.CompositionRoot
         [SerializeField] CursorManager _cursorManager;
         [SerializeField] FadeDirector _director;
         [SerializeField] CitizenManager _citizenManager;
+        [SerializeField] StageBgmPublisher _stageBgmPublisher;
 
         GameUseCase _runningGame;
         bool _isStarted;
@@ -53,12 +54,13 @@ namespace ShoulderDelivery.CompositionRoot
                 , _deliveryView);
 
             var targetRepository = new TargetRepository(_targets.Select(target => target.BindDefinition()).ToArray());
+            var stageRepository = GameCompositionRoot.StageRepository;
             var references = new UseCaseReferences(new CardboardIdGenerator()
                 , _cardboardLauncher
                 , _cardboardLauncher
                 , presenter
                 , new GameSessionStore()
-                , GameCompositionRoot.StageRepository
+                , stageRepository
                 , targetRepository);
 
             var game = new GameUseCase(references, GameCompositionRoot.StageClearStore);
@@ -68,6 +70,8 @@ namespace ShoulderDelivery.CompositionRoot
             _cardboardLauncher.CardboardExpired += cardboard.Discard;
 
             var stageId = new StageId(StageManager.GetStageId() ?? _defaultStage.StageId);
+            if (_stageBgmPublisher != null)
+                _stageBgmPublisher.PlayForStageHour(stageRepository.Get(stageId).StageHour);
             game.Start(new GameStartInput(stageId));
             _runningGame = game;
             if (_director != null) await _director.FadeIn();
@@ -94,6 +98,7 @@ namespace ShoulderDelivery.CompositionRoot
             if (_loadingScene) return;
             _loadingScene = true;
 
+            AudioPublisher.PlayEffect("BackButton");
             await FadeOutAsync();
             if (this == null) return;
             await StageManager.LoadTitle(openStageSelect);
@@ -101,7 +106,8 @@ namespace ShoulderDelivery.CompositionRoot
 
         async UniTask FadeOutAsync()
         {
-            if (_director != null) await _director.FadeOut();
+            await UniTask.WhenAll(AudioManager.FadeOutCurrentBgmAsync()
+                , _director != null ? _director.FadeOut() : UniTask.CompletedTask);
             await UniTask.Delay(TimeSpan.FromSeconds(_waitTime));
         }
 
@@ -109,6 +115,7 @@ namespace ShoulderDelivery.CompositionRoot
         {
             if (_loadingScene) return;
             _loadingScene = true;
+            AudioPublisher.PlayEffect("SelectButton");
             _controller.SetControllerEnabled(false);
             RetryStageAsync().Forget();
         }

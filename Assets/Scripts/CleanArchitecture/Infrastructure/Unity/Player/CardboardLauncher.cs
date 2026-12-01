@@ -64,6 +64,7 @@ namespace ShoulderDelivery.Infrastructure
                 , launch);
 
             _inFlight.Add(cardboardId, cardboard);
+            AudioPublisher.PlayEffect("ThrowCardboard");
         }
 
         void ReportHit(CardboardId id, TargetId? targetId)

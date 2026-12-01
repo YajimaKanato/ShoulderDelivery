@@ -31,10 +31,17 @@ namespace ShoulderDelivery.Infrastructure
         [SerializeField, Min(0)] float _scoreDuration = 1.5f;
 
         CancellationTokenSource _performanceCancellation;
+        AudioPublisher _resultBgmPublisher;
         bool IsAssigned => _resultText != null
             && _scoreText != null
             && _timeText != null
             && _deliveryCountText != null;
+
+        private void Awake()
+        {
+            foreach (var button in GetComponentsInChildren<Button>(true))
+                ButtonNavigationSound.Attach(button);
+        }
 
         public void ShowClear(GameClearViewModel viewModel)
         {
@@ -52,7 +59,12 @@ namespace ShoulderDelivery.Infrastructure
         async UniTask ShowResultAsync(string finish, string result, int deliveryCount, int requiredDeliveryCount
             , float remainingTime, int score, ScoreRank rank, int remainingTimeBonus)
         {
-            if (!IsAssigned || _performanceCancellation != null) return;
+            var bgmFade = AudioManager.FadeOutCurrentBgmAsync();
+            if (!IsAssigned || _performanceCancellation != null)
+            {
+                await bgmFade;
+                return;
+            }
 
             // gameObjectに紐づいたCancellationTokenを取得する
             var lifetime = _finishText != null
@@ -75,13 +87,17 @@ namespace ShoulderDelivery.Infrastructure
 
             try
             {
-                await ShowFinishAsync(finish, ct);
+                AudioPublisher.PlayEffect("FinishGame");
+                await UniTask.WhenAll(ShowFinishAsync(finish, ct), bgmFade);
                 _resultText.text = result;
                 _deliveryCountText.text = $"0 / {requiredDeliveryCount}";
                 SetTime(0);
                 _scoreText.text = "0";
                 if (_rankStamp != null) _rankStamp.gameObject.SetActive(false);
                 gameObject.SetActive(true);
+                if (_resultBgmPublisher == null)
+                    _resultBgmPublisher = AudioPublisher.Create(transform, "Result BGM");
+                _resultBgmPublisher.PlayAudio("ResultBGM", AudioType.LoopBGM);
 
                 // リザルトの演出
                 await ResultPerformanceAsync(ct);
@@ -229,9 +245,15 @@ namespace ShoulderDelivery.Infrastructure
             try
             {
                 var elapsed = 0f;
+                var playedImpact = false;
                 while (elapsed < _rankStampDuration)
                 {
                     var progress = elapsed / _rankStampDuration;
+                    if (!playedImpact && progress >= 0.55f)
+                    {
+                        AudioPublisher.PlayEffect("Stump");
+                        playedImpact = true;
+                    }
                     var scale = progress < 0.55f
                         ? Mathf.Lerp(1.8f, 0.9f, Mathf.Pow(progress / 0.55f, 2))
                         : Mathf.Lerp(0.9f, 1f, (progress - 0.55f) / 0.45f);
@@ -239,6 +261,7 @@ namespace ShoulderDelivery.Infrastructure
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
                     elapsed += Time.unscaledDeltaTime;
                 }
+                if (!playedImpact) AudioPublisher.PlayEffect("Stump");
             }
             finally
             {

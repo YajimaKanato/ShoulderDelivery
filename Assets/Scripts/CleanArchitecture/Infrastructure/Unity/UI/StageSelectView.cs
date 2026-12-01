@@ -50,6 +50,7 @@ namespace ShoulderDelivery.Infrastructure
         {
             _startButton.interactable = false;
             _startButton.onClick.AddListener(PressStartButton);
+            ButtonNavigationSound.Attach(_startButton);
             _selectPanel.gameObject.SetActive(false);
         }
 
@@ -58,11 +59,15 @@ namespace ShoulderDelivery.Infrastructure
             if (_resetButton == null || _resetConfirmation == null || _resetPrompt == null
                 || _cancelResetButton == null || _confirmResetButton == null) return;
 
+            ButtonNavigationSound.Attach(_resetButton);
+            ButtonNavigationSound.Attach(_cancelResetButton);
+            ButtonNavigationSound.Attach(_confirmResetButton);
             _resetConfirmation.SetActive(false);
             var confirmationMessage = _resetPrompt.text;
             _resetButton.onClick.AddListener(() =>
             {
                 if (_loading) return;
+                AudioPublisher.PlayEffect("SelectButton");
                 _resetPrompt.text = confirmationMessage;
                 _selectPanel.gameObject.SetActive(false);
                 _resetConfirmation.SetActive(true);
@@ -71,6 +76,7 @@ namespace ShoulderDelivery.Infrastructure
             _cancelResetButton.onClick.AddListener(() =>
             {
                 if (_loading) return;
+                AudioPublisher.PlayEffect("BackButton");
                 _resetConfirmation.SetActive(false);
                 _selectPanel.gameObject.SetActive(true);
                 _resetButton.Select();
@@ -78,6 +84,7 @@ namespace ShoulderDelivery.Infrastructure
             _confirmResetButton.onClick.AddListener(() =>
             {
                 if (_loading) return;
+                AudioPublisher.PlayEffect("SelectButton");
                 _loading = true;
                 if (resetSave()) return;
                 _loading = false;
@@ -102,6 +109,7 @@ namespace ShoulderDelivery.Infrastructure
                 var stageButton = CreateButton(stageId.Id, isCleared);
                 var button = stageButton.GetComponent<Button>();
                 buttons[i] = button;
+                ButtonNavigationSound.Attach(button);
 
                 // 初めのボタンを設定
                 if (_firstButton == null)
@@ -115,14 +123,12 @@ namespace ShoulderDelivery.Infrastructure
                 button.onClick.AddListener(() =>
                 {
                     if (_loading) return;
-                    if (_selectedButton) _selectedButton.SetStageSelected(false);
-                    _selectedButton = stageButton;
-                    _selectedButton.SetStageSelected(true);
-                    OnStageSelected?.Invoke(stageId);
+                    AudioPublisher.PlayEffect("SelectButton");
+                    SelectStage(stageButton, stageId);
                 });
 
                 // 最初のボタンを選んでおく
-                if (i == 0) button.onClick.Invoke();
+                if (i == 0 && !_loading) SelectStage(stageButton, stageId);
 
                 // 任意の秒数待ち演出をずらす
                 stageButton.OpenStageSelect();
@@ -289,14 +295,36 @@ namespace ShoulderDelivery.Infrastructure
         }
 
         /// <summary>シーン遷移前にフェードアウトするメソッド</summary>
-        public async UniTask FadeOut()
+        public async UniTask FadeOut(CancellationToken cancellationToken = default)
         {
-            if (_director != null) await _director.FadeOut();
+            if (_director != null) await _director.FadeOut(cancellationToken);
+        }
+
+        public async UniTask PlayStartSound(CancellationToken cancellationToken)
+        {
+            var manager = AudioManager.Current;
+            if (manager == null) return;
+
+            var publisher = AudioPublisher.Create(manager.transform, "Stage Start SE");
+            publisher.PlayAudio("GameStart", AudioType.OnShotSE);
+            if (publisher.IsPlaying)
+                await UniTask.WaitWhile(() => publisher != null && publisher.IsPlaying,
+                    cancellationToken: cancellationToken);
+        }
+
+        void SelectStage(StageButton button, StageId stageId)
+        {
+            if (_selectedButton) _selectedButton.SetStageSelected(false);
+            _selectedButton = button;
+            _selectedButton.SetStageSelected(true);
+            OnStageSelected?.Invoke(stageId);
         }
 
         void PressStartButton()
         {
-            if (!_loading) OnStart?.Invoke();
+            if (_loading) return;
+
+            OnStart?.Invoke();
         }
 
         string GetStageHour(StageHour stageHour)

@@ -46,7 +46,9 @@ namespace ShoulderDelivery.Infrastructure
         /// </summary>
         /// <param name="context">ログの内容</param>
         /// <param name="color">ログの色</param>
-        void ShowContext(string context, Color color, Sprite sprite)
+        /// <param name="sprite">ログの画像</param>
+        /// <param name="sound">ログ表示時に再生するクリップ名</param>
+        void ShowContext(string context, Color color, Sprite sprite, string sound)
         {
             if (_viewCount <= 0) return;
 
@@ -64,6 +66,7 @@ namespace ShoulderDelivery.Infrastructure
 
             _showedTexts.Insert(0, text);
             text.EntryTween(_entryPosX, _exitPosX, _showPosY[0], color, sprite, context);
+            AudioPublisher.PlayEffect(sound);
             MoveRowsFrom(1);
         }
 

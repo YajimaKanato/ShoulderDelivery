@@ -11,6 +11,7 @@ namespace ShoulderDelivery.Infrastructure
         [SerializeField] float _startAnnouncementLifeTime = 2f;
 
         Tween _countDownTween = null;
+        int _lastCountDownNumber;
 
         /// <summary>参照がそろっているかを確認するためのプロパティ</summary>
         bool IsAssigned => _countDownText != null;
@@ -24,7 +25,12 @@ namespace ShoulderDelivery.Infrastructure
         public void ShowCountDown(CountDownViewModel viewModel)
         {
             if (!IsAssigned) return;
-            _countDownText.text = Mathf.Max(1, Mathf.CeilToInt(viewModel.RemainingSeconds)).ToString();
+            var number = Mathf.Max(1, Mathf.CeilToInt(viewModel.RemainingSeconds));
+            _countDownText.text = number.ToString();
+            if (number == _lastCountDownNumber) return;
+
+            _lastCountDownNumber = number;
+            AudioPublisher.PlayEffect("CountDown");
         }
 
         public void ShowGameStart(GameStartViewModel viewModel)
@@ -37,7 +43,9 @@ namespace ShoulderDelivery.Infrastructure
                 _countDownTween = null;
             }
 
+            _lastCountDownNumber = 0;
             _countDownText.text = "START!";
+            AudioPublisher.PlayEffect("StartAnounce");
             _countDownText.transform.localScale = Vector3.one;
 
             var sequence = DOTween.Sequence();

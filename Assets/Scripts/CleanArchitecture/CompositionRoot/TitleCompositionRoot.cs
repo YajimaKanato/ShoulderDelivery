@@ -2,7 +2,6 @@ using Cysharp.Threading.Tasks;
 using ShoulderDelivery.Adapter;
 using ShoulderDelivery.Infrastructure;
 using ShoulderDelivery.UseCase;
-using System;
 using UnityEngine;
 
 namespace ShoulderDelivery.CompositionRoot
@@ -11,7 +10,7 @@ namespace ShoulderDelivery.CompositionRoot
     {
         [SerializeField] StageSelectView _stageSelectView;
         [SerializeField] TitleTimelineManager _timelineManager;
-        [SerializeField] float _waitTime = 0.5f;
+        [SerializeField] AudioPublisher _bgmPublisher;
         TitleUseCase _titleUseCase;
         TitlePresenter _presenter;
 
@@ -29,6 +28,7 @@ namespace ShoulderDelivery.CompositionRoot
             _stageSelectView.OnOpenStageSelect += _titleUseCase.ShowStageList;
             if (StageManager.ConsumeOpenStageSelect())
                 _timelineManager.StartFromStageSelect();
+            _bgmPublisher?.PlayAudio();
         }
 
         bool ResetSave()
@@ -42,7 +42,7 @@ namespace ShoulderDelivery.CompositionRoot
 
         async UniTask ReloadStageSelectAsync()
         {
-            await _stageSelectView.FadeOut();
+            await UniTask.WhenAll(_stageSelectView.FadeOut(), AudioManager.FadeOutCurrentBgmAsync());
             if (this == null) return;
             await StageManager.LoadTitle(true);
         }
@@ -54,10 +54,12 @@ namespace ShoulderDelivery.CompositionRoot
             if (!stageId.HasValue) return;
 
             _stageSelectView.ShowLoading();
-            await _stageSelectView.FadeOut();
-            if (this == null) return;
-            await UniTask.Delay(TimeSpan.FromSeconds(_waitTime));
-            if (this == null) return;
+            var lifetime = this.GetCancellationTokenOnDestroy();
+            var cancelled = await UniTask.WhenAll(
+                _stageSelectView.PlayStartSound(lifetime),
+                _stageSelectView.FadeOut(lifetime),
+                AudioManager.FadeOutCurrentBgmAsync()).SuppressCancellationThrow();
+            if (cancelled || this == null) return;
             await StageManager.LoadStage(stageId.Value.Id);
         }
 
