@@ -44,4 +44,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7576df9e5f8e6ad42aac811bf215b3cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ShoulderDelivery.Infrastructure::ShoulderDelivery.Infrastructure.AudioManager
-  _clips: []
+  _bgmMixerGroup: {fileID: 24300006, guid: a479c114fae44875999be6277dcd27b3, type: 2}
+  _seMixerGroup: {fileID: 24300010, guid: a479c114fae44875999be6277dcd27b3, type: 2}
+  _clips:
+  - _clipName: TitleBGM
+    _clip: {fileID: 8300000, guid: 7588bad3c0ed6724db617e5c2148d1d7, type: 3}
+  - _clipName: IngameMorningBGM
+    _clip: {fileID: 8300000, guid: 90f98978253b5094eb7eada5b76f4a0e, type: 3}
+  - _clipName: IngameAfternoonBGM
+    _clip: {fileID: 8300000, guid: fa220f9f35a47af4cb27b5d52be62390, type: 3}
+  - _clipName: IngameEveningBGM
+    _clip: {fileID: 8300000, guid: a01e757096abc0249b573f050000390d, type: 3}
+  - _clipName: IngameNightBGM
+    _clip: {fileID: 8300000, guid: 5336953d5eccbd040995923fdefe02db, type: 3}
+  - _clipName: ResultBGM
+    _clip: {fileID: 8300000, guid: f49abaea12a770e4bbbbca1c1559dd47, type: 3}
+  - _clipName: SelectButton
+    _clip: {fileID: 8300000, guid: 8ddb8609347aaab479166b14459df9ec, type: 3}
+  - _clipName: MoveButton
+    _clip: {fileID: 8300000, guid: 4f169bd582c1c3c4db7db9007b70d685, type: 3}
+  - _clipName: BackButton
+    _clip: {fileID: 8300000, guid: 7d9e37c2cf6ee644f957000e74ff80ce, type: 3}
+  - _clipName: GameStart
+    _clip: {fileID: 8300000, guid: bf60e5ac24695fc479e35e9172a9dd4d, type: 3}
+  - _clipName: BikeRunning
+    _clip: {fileID: 8300000, guid: 0a59664dd006ec348a4f0689ca680fc7, type: 3}
+  - _clipName: CountDown
+    _clip: {fileID: 8300000, guid: 28019ee02a327324b9db402e9179fd18, type: 3}
+  - _clipName: StartAnounce
+    _clip: {fileID: 8300000, guid: fb429fb58fba7f94ab7b6c21d8676a65, type: 3}
+  - _clipName: ThrowCardboard
+    _clip: {fileID: 8300000, guid: 667ea6690ac577742932340991498150, type: 3}
+  - _clipName: HitCitizen
+    _clip: {fileID: 8300000, guid: 30e3b4807ea2ff8499f7c03494b3aee5, type: 3}
+  - _clipName: HitBike
+    _clip: {fileID: 8300000, guid: c699a0ffc6b5ee34dad4d57b4096bb05, type: 3}
+  - _clipName: NormalLog
+    _clip: {fileID: 8300000, guid: 7a4cad9e075e25948ac3d9e20d47597f, type: 3}
+  - _clipName: SuccessLog
+    _clip: {fileID: 8300000, guid: f93b0ae5feffe5b47ac13ed0247bf9fe, type: 3}
+  - _clipName: FailedLog
+    _clip: {fileID: 8300000, guid: b37c3b4dd9bfce9418ab9a583839f690, type: 3}
+  - _clipName: FinishGame
+    _clip: {fileID: 8300000, guid: f3239d3384d18024e99fc53f07f7736d, type: 3}
+  - _clipName: Stump
+    _clip: {fileID: 8300000, guid: 5d1740d78092e0846b520fb91250f24d, type: 3}
