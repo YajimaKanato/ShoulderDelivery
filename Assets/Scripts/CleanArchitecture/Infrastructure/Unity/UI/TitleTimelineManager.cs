@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Playables;
 using UnityEngine.UI;
 
@@ -22,7 +23,9 @@ namespace ShoulderDelivery.Infrastructure
         [SerializeField] Button _configChange;
         [SerializeField] Slider _configBgm;
         [SerializeField] Slider _configSe;
-        [SerializeField] Slider _configCamera;
+        [SerializeField] CameraSensitivitySlider _configCamera;
+        [SerializeField] Button _sensitivityCheckButton;
+        [SerializeField] TitleCameraPreview _cameraPreview;
         [SerializeField] Button _stageSelectButton;
         [SerializeField] Button _infoButton;
         [SerializeField] Button _configButton;
@@ -54,6 +57,7 @@ namespace ShoulderDelivery.Infrastructure
             _cancelQuitButton.onClick.AddListener(CancelQuit);
             _confirmQuitButton.onClick.AddListener(QuitGame);
             _configChange.onClick.AddListener(ToggleConfigPage);
+            _sensitivityCheckButton.onClick.AddListener(OpenSensitivityCheck);
             _backButton.onClick.AddListener(CloseWindow);
 
             ButtonNavigationSound.Attach(_stageSelectButton);
@@ -67,10 +71,14 @@ namespace ShoulderDelivery.Infrastructure
             ButtonNavigationSound.Attach(_configBgm);
             ButtonNavigationSound.Attach(_configSe);
             ButtonNavigationSound.Attach(_configCamera);
+            ButtonNavigationSound.Attach(_sensitivityCheckButton);
         }
 
         void Start()
         {
+            _configCamera.BindMenuInput(EventSystem.current?.currentInputModule as InputSystemUIInputModule
+                ?? EventSystem.current?.GetComponent<InputSystemUIInputModule>());
+
             var audioManager = AudioManager.Current;
             if (audioManager == null) return;
 
@@ -189,6 +197,25 @@ namespace ShoulderDelivery.Infrastructure
             ShowConfigPage(!_configShowsVolume);
         }
 
+        void OpenSensitivityCheck()
+        {
+            AudioPublisher.PlayEffect("SelectButton");
+            ClearSelection();
+            _configWindow.SetActive(false);
+            _backButton.navigation = new Navigation { mode = Navigation.Mode.Explicit };
+            _backButton.Select();
+            _cameraPreview.Begin();
+        }
+
+        void CloseSensitivityCheck()
+        {
+            AudioPublisher.PlayEffect("BackButton");
+            _cameraPreview.End();
+            _configWindow.SetActive(true);
+            ShowConfigPage(true);
+            _sensitivityCheckButton.Select();
+        }
+
         void ShowConfigPage(bool showVolume)
         {
             _configShowsVolume = showVolume;
@@ -217,6 +244,13 @@ namespace ShoulderDelivery.Infrastructure
             {
                 mode = Navigation.Mode.Explicit,
                 selectOnUp = _configSe,
+                selectOnDown = _sensitivityCheckButton
+            };
+            _sensitivityCheckButton.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = _configCamera,
+                selectOnLeft = _backButton,
                 selectOnDown = _configChange
             };
             _backButton.navigation = new Navigation
@@ -240,6 +274,12 @@ namespace ShoulderDelivery.Infrastructure
 
         void CloseWindow()
         {
+            if (_cameraPreview.IsPreviewing)
+            {
+                CloseSensitivityCheck();
+                return;
+            }
+
             if (!_stageSelectView.TryCloseStageSelect()) return;
             if (_configWindow.activeSelf) PlayerPrefs.Save();
             AudioPublisher.PlayEffect("BackButton");

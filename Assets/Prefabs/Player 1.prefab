@@ -227,7 +227,7 @@ MonoBehaviour:
     _maxParamDuration: 1.5
     _damping: 0.7
   _maxVehicleAngle: 15
-  _quickReleaseDrop: 0.3
+  _quickReleaseDrop: 0.1
   _quickReleaseThreshold: 1
   _vehicle: {fileID: 8665816400354504857}
   _maxHandleAngle: 5

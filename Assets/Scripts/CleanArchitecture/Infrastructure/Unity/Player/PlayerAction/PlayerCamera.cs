@@ -13,8 +13,7 @@ namespace ShoulderDelivery.Infrastructure
         [SerializeField, Tooltip("マウス感度")] float _mouseSensitivity = 0.01f;
         [SerializeField, Tooltip("コントローラー感度")] float _controllerSensitivity = 1f;
         InputAction _camera;
-        float _yawDelta;
-        float _pitchDelta;
+        Vector2 _lookAngles;
         [SerializeField]
         CinemachineImpulseDefinition _hitImpulse = new()
         {
@@ -42,42 +41,26 @@ namespace ShoulderDelivery.Infrastructure
 
         public override void OnUpdate()
         {
-            ShakeAndNod();
+            if (UpdateLookAngles(_camera, ref _lookAngles))
+                _cameraTransform.localRotation = LookRotation(_lookAngles);
         }
 
-        /// <summary>
-        /// カメラの首振り（横方向）およびうなずき（縦方向）の角度を入力デバイスに応じて更新します。
-        /// </summary>
-        void ShakeAndNod()
+        internal bool UpdateLookAngles(InputAction camera, ref Vector2 angles)
         {
-            var look = _camera.ReadValue<Vector2>();
-            if (look.sqrMagnitude == 0f) return;
+            var look = camera.ReadValue<Vector2>();
+            if (look.sqrMagnitude == 0f) return false;
 
-            var useGamepad = _camera.activeControl?.device is Gamepad;
+            var useGamepad = camera.activeControl?.device is Gamepad;
 
-            // 横方向の首振り角度
-            if (useGamepad)
-            {
-                _yawDelta += look.x * Time.deltaTime * _controllerSensitivity * _shakeMaxRange;
-            }
-            else
-            {
-                _yawDelta += look.x * _shakeMaxRange * _mouseSensitivity;
-            }
-            _yawDelta = Mathf.Clamp(_yawDelta, -_shakeMaxRange, _shakeMaxRange);
+            var sensitivity = useGamepad ? Time.deltaTime * _controllerSensitivity : _mouseSensitivity;
+            look *= sensitivity * CameraSensitivitySettings.GetMultiplier(useGamepad);
 
-            // 縦方向の首振り角度
-            if (useGamepad)
-            {
-                _pitchDelta += look.y * Time.deltaTime * _controllerSensitivity * _nodMaxRange;
-            }
-            else
-            {
-                _pitchDelta += look.y * _nodMaxRange * _mouseSensitivity;
-            }
-            _pitchDelta = Mathf.Clamp(_pitchDelta, -_nodMaxRange, _nodMaxRange);
-
-            _cameraTransform.localRotation = Quaternion.Euler(-_pitchDelta, _yawDelta, 0f);
+            angles.x = Mathf.Clamp(angles.x + look.x * _shakeMaxRange, -_shakeMaxRange, _shakeMaxRange);
+            angles.y = Mathf.Clamp(angles.y + look.y * _nodMaxRange, -_nodMaxRange, _nodMaxRange);
+            return true;
         }
+
+        internal static Quaternion LookRotation(Vector2 angles) =>
+            Quaternion.Euler(-angles.y, angles.x, 0f);
     }
 }
